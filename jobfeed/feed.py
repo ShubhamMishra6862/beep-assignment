@@ -9,7 +9,7 @@ def load(path="data/jobs.json"):
 
 def normalize_city(city):
     c = city.strip()
-    return CITY_ALIASES.get(c, c.title())
+    return CITY_ALIASES.get(c.lower(), c.title())
 
 def min_years(experience):
     """Smallest number of years a post accepts. 'Fresher'/'Internship' = 0."""
@@ -17,7 +17,7 @@ def min_years(experience):
     if "fresher" in e or "intern" in e:
         return 0
     nums = re.findall(r"\d+", e)
-    return int(nums[-1]) if nums else None
+    return min(map(int, nums)) if nums else None
 
 def is_fresher(job):
     """A post is for freshers if it accepts 0 or 1 years."""
@@ -28,7 +28,9 @@ def dedupe(jobs):
     """Remove the same post listed twice (same company + title + city)."""
     seen, out = set(), []
     for j in jobs:
-        k = (j["company"], j["title"], j["city"])
+        k = (j["company"].strip().lower(), 
+             j["title"].strip().lower(), 
+             j["city"].strip().lower())
         if k not in seen:
             seen.add(k)
             out.append(j)
