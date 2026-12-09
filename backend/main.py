@@ -21,7 +21,15 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
-from backend.jobfeed.feed import JobSearchRequest, JobSearchResponse, load, search
+from backend.jobfeed.feed import (
+    JobSearchRequest,
+    JobSearchResponse,
+    PaginatedJobSearchResponse,
+    get_cities,
+    load,
+    search,
+    search_paginated,
+)
 
 app = FastAPI(title="Job Feed API", version="1.0.0")
 
@@ -60,24 +68,41 @@ def list_jobs(
     city: str | None = Query(default=None, description="Filter by city name"),
     q: str | None = Query(default=None, description="Role keyword to search in title"),
     fresher: bool = Query(default=True, description="Show fresher-only jobs"),
+    page: int = Query(default=1, ge=1, description="Page number (1-based)"),
+    page_size: int = Query(default=10, ge=1, le=100, description="Records per page"),
 ):
-    """Filter jobs. Query params: city, q (role keyword), fresher (default true).
+    """Filter jobs. Query params: city, q (role keyword), fresher (default true), page, page_size.
 
     Rate limit: 30 requests per minute per client IP.
 
     200 OK body:
     {
-      "count": 2,
-      "query": {"city": "Pune", "role_contains": "analyst", "fresher_only": true},
-      "jobs": [ {id, title, company, city, experience, posted_on, url}, ... ]
+      "jobs": [...],
+      "total": 33,
+      "page": 1,
+      "page_size": 10,
+      "total_pages": 4,
+      "query": {"city": "Pune", "role_contains": "analyst", "fresher_only": true}
     }
 
     429 Too Many Requests: rate limit exceeded.
     """
-    req = JobSearchRequest(city=city, role_contains=q, fresher_only=fresher)
-    jobs = search(_load_jobs(), city=req.city, role_contains=req.role_contains, fresher_only=req.fresher_only)
-    response = JobSearchResponse(jobs=jobs, count=len(jobs), query=req)
-    return JSONResponse(status_code=200, content=response.to_dict())
+    result = search_paginated(
+        _load_jobs(),
+        city=city,
+        role_contains=q,
+        fresher_only=fresher,
+        page=page,
+        page_size=page_size,
+    )
+    return JSONResponse(status_code=200, content=result.to_dict())
+
+
+@app.get("/cities", status_code=200)
+def cities():
+    """Return sorted unique cities from fresher jobs (for the city filter dropdown)."""
+    city_list = get_cities(_load_jobs())
+    return JSONResponse(status_code=200, content={"cities": city_list})
 
 
 @app.get("/health", status_code=200)

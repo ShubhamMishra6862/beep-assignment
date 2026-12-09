@@ -29,6 +29,27 @@ class JobSearchResponse:
         }
 
 
+@dataclass(frozen=True)
+class PaginatedJobSearchResponse:
+    """Paginated response DTO. Includes total count and page metadata."""
+    jobs: List[Dict[str, Any]]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+    query: JobSearchRequest
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "jobs": self.jobs,
+            "total": self.total,
+            "page": self.page,
+            "page_size": self.page_size,
+            "total_pages": self.total_pages,
+            "query": asdict(self.query),
+        }
+
+
 def load(path="data/jobs.json"):
     with open(path) as f:
         return json.load(f)
@@ -87,3 +108,36 @@ def search(jobs, city=None, role_contains=None, fresher_only=True):
     filtered = [dict(j, city=normalize_city(j["city"])) for j in jobs if _matches(j, req)]
     filtered.sort(key=lambda j: j.get("posted_on", ""), reverse=True)
     return JobSearchResponse(jobs=filtered, count=len(filtered), query=req).jobs
+
+
+def search_paginated(jobs, city=None, role_contains=None, fresher_only=True, page=1, page_size=10):
+    """Filter jobs and return a paginated slice.
+
+    Returns a PaginatedJobSearchResponse with total count, page metadata,
+    and only the jobs for the requested page.
+    """
+    req = JobSearchRequest(city=city, role_contains=role_contains, fresher_only=fresher_only)
+    filtered = [dict(j, city=normalize_city(j["city"])) for j in jobs if _matches(j, req)]
+    filtered.sort(key=lambda j: j.get("posted_on", ""), reverse=True)
+
+    total = len(filtered)
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+
+    start = (page - 1) * page_size
+    end = start + page_size
+    paginated_jobs = filtered[start:end] if start < total else []
+
+    return PaginatedJobSearchResponse(
+        jobs=paginated_jobs,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+        query=req,
+    )
+
+
+def get_cities(jobs):
+    """Return sorted unique cities from fresher jobs (deduped + normalized)."""
+    fresher_jobs = [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs) if is_fresher(j)]
+    return sorted({j["city"] for j in fresher_jobs})
