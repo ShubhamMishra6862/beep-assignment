@@ -10,6 +10,7 @@ Endpoints:
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict
 
@@ -18,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
@@ -33,25 +35,40 @@ from backend.jobfeed.feed import (
 
 app = FastAPI(title="Job Feed API", version="1.0.0")
 
+
 # --- CORS ---
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+cors_origins_str = os.getenv("CORS_ORIGINS", "")
+if cors_origins_str:
+    allow_origins = [origin.strip() for origin in cors_origins_str.split(",") if origin.strip()]
+else:
+    allow_origins = [
         "http://localhost:3000",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-    ],
+    ]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allow_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# --- Rate Limiter ---
-# Keyed by client IP. In-memory storage (fine for single-instance deployments).
-# For multi-worker/production, swap storage_uri for Redis (e.g. "redis://localhost:6379").
-limiter = Limiter(key_func=get_remote_address)
+# --- Rate Limiter (Global — applies to ALL routes) ---
+RATE_LIMIT = os.getenv("RATE_LIMIT", "30/minute")
+
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=[RATE_LIMIT],   # applies to every route
+)
+
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Apply rate limiting middleware to ALL routes
+app.add_middleware(SlowAPIMiddleware)
+
 
 JOBS_PATH = Path(__file__).resolve().parent / "data" / "jobs.json"
 
@@ -62,7 +79,6 @@ def _load_jobs() -> list[Dict[str, Any]]:
 
 
 @app.get("/jobs", status_code=200)
-@limiter.limit("30/minute")
 def list_jobs(
     request: Request,
     city: str | None = Query(default=None, description="Filter by city name"),

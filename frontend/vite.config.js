@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/jobs': 'http://localhost:8000',
       '/health': 'http://localhost:8000',
+      '/cities': 'http://localhost:8000',
     },
   },
 });
