@@ -1,0 +1,6 @@
+- Backend moved to /backend with FastAPI (uvicorn); core logic stays in jobfeed/feed.py.
+- Added JobSearchRequest / JobSearchResponse dataclass DTOs to decouple HTTP from filtering.
+- search(jobs, city=None, role_contains=None, fresher_only=True) keeps its signature; one-pass _matches() filter, results sorted newest-first (posted_on desc).
+- GET /jobs?city=&q=&fresher= returns 200 with {count, query, jobs[]}; /health returns 200.
+- All 3 existing tests pass; search() still returns a plain list (backward compatible).
+- Deploy: `pip install -r requirements.txt && uvicorn backend.main:app` (or any platform via Procfile).
