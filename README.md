@@ -30,11 +30,11 @@ Deployed App: https://beep-assignment-phi.vercel.app/
   - I decide that the app should be robuts and fast to respond.
   - The reponse should be faster(the project is read heavy) and the project should be light weight, thats why I choose FASTAPI.
   - Also The Frontend was considered after deciding which framework is lightweight, easy to deploy and flexible to design/upgrade, here REACTJs and Tailwind CSS comes in picture.
-  - The other problem I faced was my frontend was requesting whole dataset when the app starts this can be good for 326 datasets and in millions application will load slow.
+- The other problem I faced was my frontend was requesting whole dataset when the app starts this can be good for 326 datasets and in millions application will load slow.
     Ans: Implement Pagination so that on start dataset will be pulled in shards according to the needs and the Pagination functionality should be user freidnly in navigation from one page to another.\
-  - The App is going to be deployed and the biggest fear will be of DoS attack to our resources to make it overload.
+- The App is going to be deployed and the biggest fear will be of DoS attack to our resources to make it overload.
     Ans: That why the rate limiter was implented globally on all apps. We cauld have implemented rate limiter using Api Gateway but thats only needed when you have mulitple instances and it is a small project
-  - While Dpeloying on vercel I Faced CORS issue even after implementing and testing CORS in local
+- While Deploying on vercel I Faced CORS issue even after implementing and testing CORS in local
     Ans: For this I handled this by test which service is giving CORS denial.
     - Backend was not allowing frontend. But it was working fine in local environemnt. So Might be configuration issue on vercel related to settings and environment.
     - The main issue first we identified was vercel authentication was not allowing the commincation so we disabled that extra security set by default.
